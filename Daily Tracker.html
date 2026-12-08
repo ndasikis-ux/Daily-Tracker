@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily Tracker</title>
+<meta name="claude:search" content="A habit tracker with a monthly calendar showing what was done each day. Track study time by class and assignment with percent complete, reading progress by book, and workouts split into upper body, abs and run. Light and dark themes. Similar to a study log, reading tracker and fitness log in one.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#05070d;--card:#0e1420;--ink:#e8f0ff;--mute:#8a9bb8;--line:#1c2840;--study:#a78bfa;--read:#ef4444;--work:#3b82ff;--acc:#3b82ff;--accg:linear-gradient(90deg,var(--study),var(--read),var(--work));--onacc:#05070d;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="light"]{--bg:#eef3fb;--card:#fff;--ink:#0b1220;--mute:#5a6a85;--line:#d5deee;--study:#7c3aed;--read:#dc2626;--work:#1f5fe0;--onacc:#fff;color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body[data-tab=study]{--acc:var(--study)}body[data-tab=read]{--acc:var(--read)}body[data-tab=work]{--acc:var(--work)}
+body[data-tab=cal]{background:radial-gradient(520px 320px at 12% -80px,color-mix(in srgb,var(--study) 28%,transparent),transparent),radial-gradient(520px 320px at 50% -80px,color-mix(in srgb,var(--read) 24%,transparent),transparent),radial-gradient(520px 320px at 88% -80px,color-mix(in srgb,var(--work) 28%,transparent),transparent),var(--bg)}
+body[data-tab=cal] h1{background:var(--accg);-webkit-background-clip:text;background-clip:text;color:transparent}
+body[data-tab=cal] .card{border-color:transparent;background-image:linear-gradient(var(--card),var(--card)),var(--accg);background-origin:border-box;background-clip:padding-box,border-box}
+body[data-tab=cal] .tabs .on,body[data-tab=cal] .day.sel{background:var(--accg);border-color:transparent}
+body{margin:0;background:radial-gradient(900px 320px at 50% -80px,color-mix(in srgb,var(--acc) 24%,transparent),transparent),var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 12px;letter-spacing:-.02em;color:var(--acc)}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px}
+button:hover{border-color:var(--acc)}
+button[data-a^=add],button[data-a^=log]{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
+input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 40%,transparent)}
+input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+input[type=number]{width:84px}input.w{flex:1;min-width:130px}input[type=checkbox]{width:auto}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.top label{color:var(--mute);font-size:.9rem}
+.tabs{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto}
+.tabs button{flex:1;white-space:nowrap}.tabs .on{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;border-top:4px solid var(--c,var(--acc))}
+.hd{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.hd b{font-size:1.05rem}
+.meta{color:var(--mute);font-size:.85rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--c);border-radius:99px}
+.as{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.as input[type=range]{flex:1;accent-color:var(--c)}
+.x{padding:2px 8px;color:var(--mute)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .h{text-align:center;color:var(--mute);font-size:.8rem}
+.day{min-height:54px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:10px}
+.day.tod{border-color:var(--acc)}.day.sel{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.day:disabled{opacity:.35;cursor:default}
+.dots{display:flex;gap:3px}.dots i{width:7px;height:7px;border-radius:50%}
+.ent{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.ent .t{width:10px;height:10px;border-radius:50%;flex:none}
+.ent span.l{flex:1}
+.leg{display:flex;gap:12px;margin-top:10px;font-size:.85rem;color:var(--mute)}
+.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+.warn{display:none;background:#fff3cd;color:#5c4400;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:.9rem}
+.foot{margin-top:14px;color:var(--mute);font-size:.8rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.empty{color:var(--mute);padding:8px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Daily Tracker</h1>
+<div class="warn" id="warn">Saving isn’t available in this view, so entries will reset when you close the page.</div>
+<div class="top"><label for="sd">Logging for</label><input type="date" id="sd"><button id="tdy">Today</button></div>
+<div class="tabs" id="tabs"></div>
+<div id="view"></div>
+<div class="foot"><span>Saved in this browser on this device.</span><button id="theme">Toggle theme</button></div>
+</main>
+<script>
+(function(){
+var KEY='daily-tracker-v2',S={classes:[],assign:[],books:[],log:[]};
+try{var r=localStorage.getItem(KEY);if(r){var p=JSON.parse(r);if(p&&p.log)S=p;}}catch(e){document.getElementById('warn').style.display='block';}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){document.getElementById('warn').style.display='block';}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function pad(n){return String(n).padStart(2,'0');}
+function key(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function pk(k){var a=k.split('-');return new Date(+a[0],+a[1]-1,+a[2]);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var today=new Date();today.setHours(0,0,0,0);
+var sel=new Date(today),vy=sel.getFullYear(),vm=sel.getMonth(),tab='cal';
+var COL={study:'var(--study)',read:'var(--read)',work:'var(--work)'};
+var WK={upper:'Upper',abs:'Abs',run:'Run'};
+var TABS=[['cal','Calendar'],['study','Study'],['read','Reading'],['work','Workout']];
+function fmt(m){var h=Math.floor(m/60),r=m%60;return h?h+'h'+(r?' '+r+'m':''):m+'m';}
+function sum(f){return S.log.filter(f).reduce(function(a,l){return a+l.n;},0);}
+function find(arr,id){return arr.filter(function(x){return x.id===id;})[0];}
+function val(id){var e=document.getElementById(id);return e?e.value.trim():'';}
+function addLog(t,ref,n,mi){if(!(n>0))return;S.log.push({id:uid(),d:key(sel),t:t,ref:ref,n:n,mi:mi||0});save();render();}
+function label(l){
+ if(l.t==='study'){var a=find(S.assign,l.ref),c=a&&find(S.classes,a.cid);return c?esc(c.name)+' › '+esc(a.name):'(deleted)';}
+ if(l.t==='read'){var b=find(S.books,l.ref);return b?esc(b.title):'(deleted)';}
+ return WK[l.ref]||'Workout';
+}
+function amt(l){return l.t==='read'?l.n+' pages':fmt(l.n)+(l.ref==='run'&&l.mi?' · '+l.mi+' mi':'');}
+function del(kind,id){
+ if(kind==='log')S.log=S.log.filter(function(l){return l.id!==id;});
+ if(kind==='assign'){S.assign=S.assign.filter(function(a){return a.id!==id;});S.log=S.log.filter(function(l){return l.ref!==id;});}
+ if(kind==='class'){var ids=S.assign.filter(function(a){return a.cid===id;}).map(function(a){return a.id;});
+  S.classes=S.classes.filter(function(c){return c.id!==id;});S.assign=S.assign.filter(function(a){return a.cid!==id;});S.log=S.log.filter(function(l){return ids.indexOf(l.ref)<0;});}
+ if(kind==='book'){S.books=S.books.filter(function(b){return b.id!==id;});S.log=S.log.filter(function(l){return l.ref!==id;});}
+ save();render();
+}
+function xbtn(kind,id){return '<button class="x" data-a="del" data-k="'+kind+'" data-id="'+id+'" aria-label="Delete">✕</button>';}
+function calView(){
+ var by={};S.log.forEach(function(l){(by[l.d]=by[l.d]||{})[l.t]=1;});
+ var first=new Date(vy,vm,1),n=new Date(vy,vm+1,0).getDate(),h='';
+ h+='<div class="card"><div class="hd"><button data-a="pm">←</button><b>'+first.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</b><button data-a="nm">→</button></div><div class="cal" style="margin-top:10px">';
+ 'SMTWTFS'.split('').forEach(function(c){h+='<div class="h">'+c+'</div>';});
+ for(var i=0;i<first.getDay();i++)h+='<div></div>';
+ for(var d=1;d<=n;d++){var dt=new Date(vy,vm,d),k=key(dt),t=by[k]||{};
+  h+='<button class="day'+(k===key(sel)?' sel':'')+(k===key(today)?' tod':'')+'" data-a="day" data-k="'+k+'"'+(dt>today?' disabled':'')+'><span>'+d+'</span><span class="dots">'+['study','read','work'].filter(function(x){return t[x];}).map(function(x){return '<i style="background:'+COL[x]+'"></i>';}).join('')+'</span></button>';}
+ h+='</div><div class="leg"><span><i style="background:var(--study)"></i>Study</span><span><i style="background:var(--read)"></i>Reading</span><span><i style="background:var(--work)"></i>Workout</span></div></div>';
+ var es=S.log.filter(function(l){return l.d===key(sel);});
+ h+='<div class="card"><b>'+sel.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</b>';
+ h+=es.length?es.map(function(l){return '<div class="ent"><span class="t" style="background:'+COL[l.t]+'"></span><span class="l">'+label(l)+'</span><span class="meta">'+amt(l)+'</span>'+xbtn('log',l.id)+'</div>';}).join(''):'<div class="empty">Nothing logged yet. Use the other tabs to add entries for this day.</div>';
+ return h+'</div>';
+}
+function studyView(){
+ var h='<div class="card"><b>Add a class</b><div class="row"><input class="w" id="cn" placeholder="e.g. AP Biology"><button data-a="addc">Add class</button></div></div>';
+ if(!S.classes.length)h+='<div class="empty">Add your first class, then add assignments inside it.</div>';
+ S.classes.forEach(function(c){
+  var as=S.assign.filter(function(a){return a.cid===c.id;}),tot=sum(function(l){return as.some(function(a){return a.id===l.ref;});});
+  h+='<div class="card" style="--c:var(--study)"><div class="hd"><b>'+esc(c.name)+'</b><span class="meta">'+fmt(tot)+' total</span>'+xbtn('class',c.id)+'</div>';
+  as.forEach(function(a){
+   var t=sum(function(l){return l.ref===a.id;});
+   h+='<div class="as"><div class="hd"><label><input type="checkbox" data-a="done" data-id="'+a.id+'"'+(a.done?' checked':'')+'> <b>'+esc(a.name)+'</b></label><span class="meta">'+fmt(t)+'</span>'+xbtn('assign',a.id)+'</div>'
+   +'<div class="row"><input type="range" min="0" max="100" step="5" value="'+a.pct+'" data-a="pct" data-id="'+a.id+'"><span class="meta">'+a.pct+'% done</span></div>'
+   +'<div class="row"><input type="number" min="1" inputmode="numeric" placeholder="min" id="m-'+a.id+'"><button data-a="logs" data-id="'+a.id+'">Log time</button></div></div>';
+  });
+  h+='<div class="row"><input class="w" id="an-'+c.id+'" placeholder="New assignment"><button data-a="adda" data-id="'+c.id+'">Add</button></div></div>';
+ });
+ return h;
+}
+function readView(){
+ var h='<div class="card"><b>Add a book</b><div class="row"><input class="w" id="bt" placeholder="Title"><input type="number" min="1" inputmode="numeric" id="bp" placeholder="pages"><button data-a="addb">Add book</button></div></div>';
+ if(!S.books.length)h+='<div class="empty">Add a book to start tracking progress.</div>';
+ S.books.forEach(function(b){
+  var r=sum(function(l){return l.ref===b.id;}),pct=Math.min(100,Math.round(r/b.total*100));
+  h+='<div class="card" style="--c:var(--read)"><div class="hd"><b>'+esc(b.title)+'</b><span class="meta">'+r+' / '+b.total+' pages · '+pct+'%</span>'+xbtn('book',b.id)+'</div><div class="bar"><i style="width:'+pct+'%"></i></div>'
+  +'<div class="row"><input type="number" min="1" inputmode="numeric" placeholder="pages read" id="p-'+b.id+'"><button data-a="logr" data-id="'+b.id+'">Log pages</button></div></div>';
+ });
+ return h;
+}
+function workView(){
+ var wk=new Date(today);wk.setDate(wk.getDate()-6);var from=key(wk),h='';
+ Object.keys(WK).forEach(function(t){
+  var rows=S.log.filter(function(l){return l.t==='work'&&l.ref===t&&l.d>=from;}),m=rows.reduce(function(a,l){return a+l.n;},0),mi=rows.reduce(function(a,l){return a+(l.mi||0);},0);
+  h+='<div class="card" style="--c:var(--work)"><div class="hd"><b>'+WK[t]+'</b><span class="meta">Last 7 days: '+rows.length+' sessions · '+fmt(m)+(t==='run'&&mi?' · '+Math.round(mi*10)/10+' mi':'')+'</span></div>'
+  +'<div class="row"><input type="number" min="1" inputmode="numeric" placeholder="min" id="w-'+t+'">'+(t==='run'?'<input type="number" min="0" step="0.1" inputmode="decimal" placeholder="miles" id="wm-run">':'')+'<button data-a="logw" data-id="'+t+'">Log '+WK[t].toLowerCase()+'</button></div></div>';
+ });
+ return h;
+}
+function render(){
+ document.getElementById('sd').value=key(sel);document.body.dataset.tab=tab;
+ document.getElementById('tabs').innerHTML=TABS.map(function(t){return '<button data-a="tab" data-k="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>';}).join('');
+ document.getElementById('view').innerHTML=tab==='cal'?calView():tab==='study'?studyView():tab==='read'?readView():workView();
+}
+var armed=null;
+function onClick(ev){
+ var b=ev.target.closest('button');if(!b)return;var a=b.dataset.a,id=b.dataset.id;
+ if(a==='tab'){tab=b.dataset.k;render();}
+ else if(a==='pm'||a==='nm'){vm+=a==='pm'?-1:1;if(vm<0){vm=11;vy--;}if(vm>11){vm=0;vy++;}render();}
+ else if(a==='day'){sel=pk(b.dataset.k);render();}
+ else if(a==='addc'){var n=val('cn');if(n){S.classes.push({id:uid(),name:n});save();render();}}
+ else if(a==='adda'){var n2=val('an-'+id);if(n2){S.assign.push({id:uid(),cid:id,name:n2,pct:0,done:false});save();render();}}
+ else if(a==='logs')addLog('study',id,parseInt(val('m-'+id),10));
+ else if(a==='addb'){var t=val('bt'),p=parseInt(val('bp'),10);if(t&&p>0){S.books.push({id:uid(),title:t,total:p});save();render();}}
+ else if(a==='logr')addLog('read',id,parseInt(val('p-'+id),10));
+ else if(a==='logw')addLog('work',id,parseInt(val('w-'+id),10),id==='run'?parseFloat(val('wm-run'))||0:0);
+ else if(a==='del'){
+  if(armed===b){del(b.dataset.k,id);armed=null;}
+  else{armed=b;b.textContent='Sure?';setTimeout(function(){if(armed===b){armed=null;if(b.isConnected)b.textContent='✕';}},3000);}
+ }
+}
+function onChange(ev){
+ var e=ev.target,a=e.dataset.a,id=e.dataset.id;
+ if(a==='done'){var x=find(S.assign,id);x.done=e.checked;if(e.checked)x.pct=100;save();render();}
+ else if(a==='pct'){var y=find(S.assign,id);y.pct=+e.value;y.done=y.pct===100;save();render();}
+ else if(e.id==='sd'&&e.value){var d=pk(e.value);if(d>today)d=new Date(today);sel=d;vy=d.getFullYear();vm=d.getMonth();render();}
+}
+document.addEventListener('click',onClick);
+document.addEventListener('change',onChange);
+document.getElementById('sd').max=key(today);
+document.getElementById('tdy').onclick=function(){sel=new Date(today);vy=sel.getFullYear();vm=sel.getMonth();render();};
+document.getElementById('theme').onclick=function(){var r=document.documentElement,dk=r.dataset.theme!=='light';r.dataset.theme=dk?'light':'dark';};
+render();
+})();
+</script>
+</body>
+</html>
